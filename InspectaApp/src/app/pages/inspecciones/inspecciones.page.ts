@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -113,6 +113,15 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         <ion-refresher-content></ion-refresher-content>
       </ion-refresher>
 
+      <div class="dashboard-intro">
+        <div>
+          <p class="eyebrow">PANEL DE CAMPO</p>
+          <h1>Mis inspecciones</h1>
+          <p>Consulta y da seguimiento a tus visitas.</p>
+        </div>
+        <span class="record-count">{{ inspeccionesFiltradas.length }} registros</span>
+      </div>
+
       <div class="estado-centrado" *ngIf="cargando">
         <ion-spinner name="crescent" color="primary"></ion-spinner>
         <p>Cargando inspecciones...</p>
@@ -168,6 +177,42 @@ import { InspeccionesService } from '../../services/inspecciones.service';
   `,
   styles: [
     `
+      .dashboard-intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 4px 18px;
+      }
+      .dashboard-intro h1 {
+        margin: 0;
+        color: #142b39;
+        font-size: 1.55rem;
+        font-weight: 750;
+        letter-spacing: -0.03em;
+      }
+      .dashboard-intro p {
+        margin: 6px 0 0;
+        color: #667783;
+        font-size: 0.9rem;
+      }
+      .dashboard-intro .eyebrow {
+        margin: 0 0 5px;
+        color: var(--ion-color-primary);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      .record-count {
+        flex: 0 0 auto;
+        padding: 8px 11px;
+        border: 1px solid #dce7eb;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--ion-color-primary);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
       .fila-chips {
         display: flex;
         flex-wrap: wrap;
@@ -193,7 +238,7 @@ import { InspeccionesService } from '../../services/inspecciones.service';
     `,
   ],
 })
-export class InspeccionesPage implements OnInit {
+export class InspeccionesPage {
   readonly carneUltimos4 = environment.carneUltimos4;
 
   inspecciones: Inspeccion[] = [];
@@ -211,10 +256,6 @@ export class InspeccionesPage implements OnInit {
     private readonly router: Router
   ) {
     addIcons({ add, personCircleOutline, logOutOutline });
-  }
-
-  ngOnInit(): void {
-    this.cargarInspecciones();
   }
 
   ionViewWillEnter(): void {

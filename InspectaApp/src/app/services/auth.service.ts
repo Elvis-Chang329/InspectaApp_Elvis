@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Preferences } from '@capacitor/preferences';
-import { BehaviorSubject, Observable, tap, from, switchMap, map, catchError, of } from 'rxjs';
+import { BehaviorSubject, Observable, tap, from, switchMap, map, catchError, of, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { LoginResponse, UsuarioPerfil } from '../models/inspeccion.models';
 
 const TOKEN_KEY = 'inspecta_auth_token';
 const USER_KEY = 'inspecta_auth_user';
+const LOGIN_TIMEOUT_MS = 10_000;
 
 @Injectable({
   providedIn: 'root',
@@ -31,7 +32,13 @@ export class AuthService {
   }
 
   login(correo: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, { correo, password }).pipe(
+    return this.http
+      .post<LoginResponse>(
+        `${environment.apiUrl}/auth/login`,
+        { correo, password },
+        { timeout: LOGIN_TIMEOUT_MS }
+      )
+      .pipe(
       switchMap((res) =>
         from(
           Promise.all([
@@ -42,8 +49,9 @@ export class AuthService {
           tap(() => this.usuarioSubject.next(res.usuario)),
           map(() => res)
         )
-      )
-    );
+      ),
+      timeout({ first: LOGIN_TIMEOUT_MS })
+      );
   }
 
   getToken(): Observable<string | null> {

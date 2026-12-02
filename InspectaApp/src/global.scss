@@ -35,3 +35,59 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+
+body {
+  font-family: Inter, "Segoe UI", Roboto, sans-serif;
+  background: #f3f6f8;
+}
+
+ion-content {
+  --background: #f3f6f8;
+  --color: #1d2b36;
+}
+
+ion-header {
+  box-shadow: none;
+}
+
+ion-header ion-toolbar[color="primary"] {
+  --background: var(--ion-color-primary);
+  --color: #ffffff;
+}
+
+ion-toolbar:not([color]) {
+  --background: #ffffff;
+  --color: #1d2b36;
+}
+
+ion-card {
+  --background: #ffffff;
+  --color: #1d2b36;
+  margin: 12px 0;
+  border: 1px solid #e4ebef;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(22 53 69 / 7%);
+}
+
+ion-item {
+  --background: #ffffff;
+  --color: #1d2b36;
+  --border-radius: 12px;
+  --min-height: 54px;
+  margin-block: 4px;
+}
+
+ion-button {
+  --border-radius: 12px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+ion-searchbar {
+  --border-radius: 12px;
+  --box-shadow: 0 4px 14px rgb(22 53 69 / 7%);
+}
+
+ion-chip {
+  font-weight: 600;
+}
