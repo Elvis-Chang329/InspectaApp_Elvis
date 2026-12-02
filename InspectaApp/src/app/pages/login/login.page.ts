@@ -94,7 +94,7 @@ import { AuthService } from '../../services/auth.service';
                 <ion-input
                   label="Contraseña"
                   labelPlacement="stacked"
-                  type="password"
+                  [type]="mostrarPassword ? 'text' : 'password'"
                   name="password"
                   [(ngModel)]="credenciales.password"
                   #passwordCtrl="ngModel"
@@ -102,6 +102,17 @@ import { AuthService } from '../../services/auth.service';
                   minlength="4"
                   placeholder="••••••••"
                 ></ion-input>
+                <ion-button
+                  slot="end"
+                  type="button"
+                  fill="clear"
+                  size="small"
+                  class="password-visibility"
+                  [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  (click)="mostrarPassword = !mostrarPassword"
+                >
+                  {{ mostrarPassword ? 'Ocultar' : 'Mostrar' }}
+                </ion-button>
               </ion-item>
               <div class="error-msg" *ngIf="passwordCtrl.invalid && (passwordCtrl.touched || passwordCtrl.dirty)">
                 <ion-text color="danger" *ngIf="passwordCtrl.errors?.['required']">
@@ -198,10 +209,16 @@ import { AuthService } from '../../services/auth.service';
         padding: 4px 16px 0;
         font-size: 0.8rem;
       }
+      .password-visibility {
+        --padding-start: 4px;
+        --padding-end: 4px;
+      }
     `,
   ],
 })
 export class LoginPage {
+  mostrarPassword = false;
+
   credenciales = {
     correo: '',
     password: '',
