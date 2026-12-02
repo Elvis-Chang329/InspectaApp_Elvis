@@ -1,0 +1,12 @@
+# Environment variables and secrets
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
