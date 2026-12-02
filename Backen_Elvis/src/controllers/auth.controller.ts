@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { Op } from 'sequelize';
 import User from '../models/user.model';
-import bcrypt from 'bcryptjs';
 import { parsePhotoData } from '../utils/photo.util';
 
 const sendResponse = (res: Response, statusCode: number, success: boolean, message: string, data: any = null, error: any = null) => {
@@ -112,17 +111,8 @@ export const login = async (req: Request, res: Response) => {
         const passwordDB = String(rawDbPass).trim();
         const passwordInput = cleanPass;
 
-        // 1. Comparación directa en texto plano
-        let isMatch = (passwordDB === passwordInput);
-
-        // 2. Si la contraseña en BD es un hash bcrypt (creado antes), usar bcrypt también
-        if (!isMatch && (passwordDB.startsWith('$2a$') || passwordDB.startsWith('$2b$') || passwordDB.startsWith('$2y$'))) {
-            try {
-                isMatch = bcrypt.compareSync(passwordInput, passwordDB);
-            } catch (err) {
-                isMatch = false;
-            }
-        }
+        // Comparación directa en texto plano sin encriptación
+        const isMatch = passwordDB === passwordInput;
 
         if (!isMatch) {
             console.log(`[LOGIN] Contraseña incorrecta para el usuario: "${user.usuario}"`);

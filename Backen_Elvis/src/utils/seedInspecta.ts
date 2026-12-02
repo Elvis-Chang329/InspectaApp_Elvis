@@ -1,5 +1,4 @@
 import { Op } from 'sequelize';
-import bcrypt from 'bcryptjs';
 import User from '../models/user.model';
 import TipoInspeccion from '../models/tipoInspeccion.model';
 
@@ -29,7 +28,7 @@ export const seedInspectaData = async (): Promise<void> => {
         apellido: 'Chang Salazar',
         email: correo,
         usuario: 'inspector',
-        contrasena: await bcrypt.hash('1234', 10),
+        contrasena: '1234',
         edad: 25,
         fechaNacimiento: '2001-01-10',
         telefono: '55554444',

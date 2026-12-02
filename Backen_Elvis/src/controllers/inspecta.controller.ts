@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import { Op, QueryTypes, Transaction } from 'sequelize';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/user.model';
 import TipoInspeccion from '../models/tipoInspeccion.model';
@@ -86,10 +85,8 @@ export const loginInspector = async (req: Request, res: Response): Promise<void>
             return;
         }
 
-        const storedPassword = String(user.contrasena);
-        const passwordMatches = storedPassword.startsWith('$2')
-            ? await bcrypt.compare(password, storedPassword)
-            : storedPassword === password;
+        const storedPassword = String(user.contrasena).trim();
+        const passwordMatches = storedPassword === password.trim();
         if (!passwordMatches) {
             res.status(401).json({ message: 'Correo o contraseña incorrectos.' });
             return;
