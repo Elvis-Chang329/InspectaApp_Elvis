@@ -45,3 +45,24 @@ Con Docker Compose:
 cd Backen_Elvis
 docker compose up --build
 ```
+
+### Endpoints de InspectaApp
+
+El backend crea las tablas de inspecciones y sus catálogos al iniciar. Configura
+`JWT_SECRET` en `Backen_Elvis/.env` con un valor aleatorio largo antes de usar
+la autenticación. En desarrollo (`NODE_ENV=development`) se cargan los tres
+tipos de inspección y la cuenta de prueba `inspector@dominio.com` / `1234`;
+esa cuenta no se crea en producción.
+
+La API móvil usa estas rutas (las inspecciones y el perfil requieren
+`Authorization: Bearer <token>`):
+
+- `POST /auth/login`
+- `GET, PUT /perfil`
+- `GET /tipos-inspeccion`
+- `GET, POST /inspecciones`
+- `GET, DELETE /inspecciones/:id`
+
+Las fotos se reciben en el campo multipart `fotografias` (hasta 3 imágenes de
+10 MB cada una) y se sirven desde `/uploads`. Docker Compose conserva las fotos
+en el volumen `uploads_data`.
