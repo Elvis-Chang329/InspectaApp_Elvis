@@ -133,7 +133,10 @@ import { AuthService } from '../../services/auth.service';
         </ion-button>
       </form>
 
-      <ion-loading [isOpen]="guardando" message="Guardando perfil..."></ion-loading>
+      <ion-loading
+        [isOpen]="cargando || guardando"
+        [message]="cargando ? 'Cargando perfil...' : 'Guardando perfil...'"
+      ></ion-loading>
 
       <ion-toast
         [isOpen]="toastAbierto"
@@ -162,6 +165,7 @@ export class PerfilPage implements OnInit {
   };
 
   guardando = false;
+  cargando = true;
   toastAbierto = false;
   toastMensaje = '';
   toastColor: 'success' | 'danger' = 'danger';
@@ -182,16 +186,24 @@ export class PerfilPage implements OnInit {
       };
     }
 
-    this.perfilService.obtenerPerfil().subscribe({
-      next: (perfil) => {
-        this.modelo = {
-          nombreCompleto: perfil.nombreCompleto || '',
-          telefono: perfil.telefono || '',
-          cargo: perfil.cargo || '',
-          zonaAsignada: perfil.zonaAsignada || '',
-        };
-      },
-    });
+    this.perfilService
+      .obtenerPerfil()
+      .pipe(finalize(() => (this.cargando = false)))
+      .subscribe({
+        next: (perfil) => {
+          this.modelo = {
+            nombreCompleto: perfil.nombreCompleto || '',
+            telefono: perfil.telefono || '',
+            cargo: perfil.cargo || '',
+            zonaAsignada: perfil.zonaAsignada || '',
+          };
+        },
+        error: () => {
+          this.toastMensaje = 'No se pudo cargar el perfil desde el servidor.';
+          this.toastColor = 'danger';
+          this.toastAbierto = true;
+        },
+      });
   }
 
   guardarPerfil(form: NgForm): void {

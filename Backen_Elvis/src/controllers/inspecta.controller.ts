@@ -31,6 +31,13 @@ const validDate = (value: unknown): value is string => {
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+const todayDateOnly = (): string => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+};
+
 const uploadedFiles = (req: Request): Express.Multer.File[] =>
     Array.isArray(req.files) ? req.files as Express.Multer.File[] : [];
 
@@ -233,25 +240,34 @@ export const obtenerInspeccion = async (req: AuthRequest, res: Response): Promis
 
 export const crearInspeccion = async (req: AuthRequest, res: Response): Promise<void> => {
     const files = uploadedFiles(req);
-    const sitioEquipo = typeof req.body.sitioEquipo === 'string' ? req.body.sitioEquipo.trim() : '';
-    const tipoInspeccionId = Number(req.body.tipoInspeccionId);
-    const fechaInspeccion = req.body.fechaInspeccion;
-    const estado = req.body.estado;
-    const requiereSeguimiento = req.body.requiereSeguimiento === true || req.body.requiereSeguimiento === 'true';
-    const fechaSeguimiento = req.body.fechaSeguimiento || null;
-    const severidad = req.body.severidad || null;
-    const observaciones = typeof req.body.observaciones === 'string' ? req.body.observaciones.trim() : '';
+    const body = req.body ?? {};
+    const sitioEquipo = typeof body.sitioEquipo === 'string' ? body.sitioEquipo.trim() : '';
+    const tipoInspeccionId = Number(body.tipoInspeccionId);
+    const fechaInspeccion = body.fechaInspeccion;
+    const estado = body.estado;
+    const requiereSeguimiento = body.requiereSeguimiento === true || body.requiereSeguimiento === 'true';
+    const fechaSeguimiento = body.fechaSeguimiento || null;
+    const severidad = body.severidad || null;
+    const observaciones = typeof body.observaciones === 'string' ? body.observaciones.trim() : '';
+    const minFotos = severidad === 'Crítica' ? 2 : 1;
 
     const invalid =
-        sitioEquipo.length < 3 ||
+        sitioEquipo.length < 5 ||
+        sitioEquipo.length > 60 ||
         !Number.isInteger(tipoInspeccionId) ||
         tipoInspeccionId < 1 ||
         !validDate(fechaInspeccion) ||
+        fechaInspeccion > todayDateOnly() ||
         !['Conforme', 'No conforme'].includes(estado) ||
-        (estado === 'No conforme' && (!['Baja', 'Media', 'Alta', 'Crítica'].includes(severidad) || !observaciones)) ||
+        (estado === 'No conforme' && (
+            !['Baja', 'Media', 'Alta', 'Crítica'].includes(severidad) ||
+            observaciones.length < 20
+        )) ||
         (estado === 'Conforme' && severidad !== null) ||
         (requiereSeguimiento && (!validDate(fechaSeguimiento) || fechaSeguimiento <= fechaInspeccion)) ||
-        (!requiereSeguimiento && fechaSeguimiento !== null);
+        (!requiereSeguimiento && fechaSeguimiento !== null) ||
+        files.length < minFotos ||
+        files.length > 3;
     if (invalid) {
         await cleanupUploadedFiles(files);
         res.status(400).json({ message: 'Los datos de la inspección no son válidos.' });

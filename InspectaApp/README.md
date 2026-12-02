@@ -46,6 +46,15 @@ npx cap sync android
 npx cap open android
 ```
 
+## Evidencia fotográfica
+
+Las imágenes se capturan exclusivamente con `@capacitor/camera`, reduciendo la
+calidad y dimensiones antes de enviarlas. La app convierte el resultado Base64
+de la cámara a un `Blob` y lo envía junto con los campos de inspección en
+`multipart/form-data` bajo el campo `fotografias`. Se eligió multipart para
+evitar inflar el JSON y permitir que el backend almacene los archivos como
+archivos estáticos con URL; el backend acepta hasta 3 imágenes de 10 MB.
+
 ## Scripts disponibles
 
 | Comando | Descripción |

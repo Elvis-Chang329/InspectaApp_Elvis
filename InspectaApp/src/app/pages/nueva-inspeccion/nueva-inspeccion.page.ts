@@ -25,7 +25,11 @@ import {
   IonSelect,
   IonSelectOption,
   IonTextarea,
-  IonCheckbox,
+  IonDatetime,
+  IonLabel,
+  IonRadio,
+  IonRadioGroup,
+  IonToggle,
   IonButton,
   IonText,
   IonGrid,
@@ -49,14 +53,20 @@ function fechaNoFuturaValidator(): ValidatorFn {
     if (!valor) {
       return null;
     }
-    const hoy = new Date();
-    hoy.setHours(23, 59, 59, 999);
-    const fecha = new Date(`${valor}T00:00:00`);
-    if (isNaN(fecha.getTime())) {
+    const soloFecha = valor.slice(0, 10);
+    const fecha = new Date(`${soloFecha}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(soloFecha) || Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== soloFecha) {
       return { fechaInvalida: true };
     }
-    return fecha > hoy ? { fechaFutura: true } : null;
+    return soloFecha > fechaLocalHoy() ? { fechaFutura: true } : null;
   };
+}
+
+function fechaLocalHoy(): string {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
 
 function seguimientoPosteriorValidator(): ValidatorFn {
@@ -77,8 +87,8 @@ function seguimientoPosteriorValidator(): ValidatorFn {
       return null;
     }
 
-    const fechaInsp = new Date(`${fechaInspStr}T00:00:00`);
-    const fechaSeg = new Date(`${fechaSegStr}T00:00:00`);
+    const fechaInsp = new Date(`${fechaInspStr.slice(0, 10)}T00:00:00`);
+    const fechaSeg = new Date(`${fechaSegStr.slice(0, 10)}T00:00:00`);
 
     if (isNaN(fechaSeg.getTime())) {
       return { fechaSeguimientoInvalida: true };
@@ -86,6 +96,14 @@ function seguimientoPosteriorValidator(): ValidatorFn {
 
     return fechaSeg <= fechaInsp ? { seguimientoNoPosterior: true } : null;
   };
+}
+
+function evidenciaMinimaValidator(group: AbstractControl): ValidationErrors | null {
+  const severidad = group.get('severidad')?.value;
+  const fotografias = group.get('fotografias')?.value as FotografiaInspeccion[] | undefined;
+  const minimo = severidad === 'Crítica' ? 2 : 1;
+  const cantidad = fotografias?.length ?? 0;
+  return cantidad >= minimo ? null : { evidenciaInsuficiente: { minimo, cantidad } };
 }
 
 interface InspeccionFormGroup {
@@ -117,7 +135,11 @@ interface InspeccionFormGroup {
     IonSelect,
     IonSelectOption,
     IonTextarea,
-    IonCheckbox,
+    IonDatetime,
+    IonLabel,
+    IonRadio,
+    IonRadioGroup,
+    IonToggle,
     IonButton,
     IonText,
     IonGrid,
@@ -143,6 +165,7 @@ interface InspeccionFormGroup {
             label="Sitio o equipo inspeccionado"
             labelPlacement="stacked"
             formControlName="sitioEquipo"
+            maxlength="60"
             placeholder="Ej. Tablero Principal Planta Norte"
           ></ion-input>
         </ion-item>
@@ -151,7 +174,10 @@ interface InspeccionFormGroup {
             El sitio o equipo es obligatorio.
           </ion-text>
           <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['minlength']">
-            Ingresa al menos 3 caracteres.
+            Ingresa al menos 5 caracteres.
+          </ion-text>
+          <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['maxlength']">
+            Usa como máximo 60 caracteres.
           </ion-text>
         </div>
 
@@ -172,12 +198,12 @@ interface InspeccionFormGroup {
         </div>
 
         <ion-item lines="full" class="ion-margin-top">
-          <ion-input
-            label="Fecha de inspección"
-            labelPlacement="stacked"
-            type="date"
+          <ion-label position="stacked">Fecha de inspección</ion-label>
+          <ion-datetime
+            presentation="date"
+            [max]="fechaMaxima"
             formControlName="fechaInspeccion"
-          ></ion-input>
+          ></ion-datetime>
         </ion-item>
         <div class="error-msg" *ngIf="form.controls.fechaInspeccion.invalid && form.controls.fechaInspeccion.touched">
           <ion-text color="danger" *ngIf="form.controls.fechaInspeccion.errors?.['required']">
@@ -188,12 +214,17 @@ interface InspeccionFormGroup {
           </ion-text>
         </div>
 
-        <ion-item lines="full" class="ion-margin-top">
-          <ion-select label="Estado de inspección" labelPlacement="stacked" formControlName="estado">
-            <ion-select-option value="Conforme">Conforme</ion-select-option>
-            <ion-select-option value="No conforme">No conforme</ion-select-option>
-          </ion-select>
+        <ion-item lines="none" class="ion-margin-top">
+          <ion-label>Estado de inspección</ion-label>
         </ion-item>
+        <ion-radio-group formControlName="estado">
+          <ion-item>
+            <ion-radio value="Conforme">Conforme</ion-radio>
+          </ion-item>
+          <ion-item>
+            <ion-radio value="No conforme">No conforme</ion-radio>
+          </ion-item>
+        </ion-radio-group>
 
         <ion-item lines="full" class="ion-margin-top" *ngIf="form.controls.estado.value === 'No conforme'">
           <ion-select
@@ -229,15 +260,18 @@ interface InspeccionFormGroup {
           ></ion-textarea>
         </ion-item>
         <div class="error-msg" *ngIf="form.controls.observaciones.invalid && form.controls.observaciones.touched">
-          <ion-text color="danger">
+          <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['required']">
             Las observaciones son obligatorias cuando la inspección es No conforme.
+          </ion-text>
+          <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['minlength']">
+            Escribe al menos 20 caracteres.
           </ion-text>
         </div>
 
         <ion-item lines="none" class="ion-margin-top">
-          <ion-checkbox formControlName="requiereSeguimiento" labelPlacement="end">
+          <ion-toggle formControlName="requiereSeguimiento" labelPlacement="end">
             Requiere seguimiento
-          </ion-checkbox>
+          </ion-toggle>
         </ion-item>
 
         <ion-item lines="full" *ngIf="form.controls.requiereSeguimiento.value">
@@ -299,7 +333,13 @@ interface InspeccionFormGroup {
           </ion-grid>
         </div>
 
-        <ion-button expand="block" type="submit" color="primary" class="ion-margin-top" [disabled]="guardando">
+        <ion-button
+          expand="block"
+          type="submit"
+          color="primary"
+          class="ion-margin-top"
+          [disabled]="form.invalid || guardando"
+        >
           Guardar inspección
         </ion-button>
       </form>
@@ -311,7 +351,7 @@ interface InspeccionFormGroup {
         [message]="toastMensaje"
         [color]="toastColor"
         [duration]="2500"
-        (didDismiss)="toastAbierto = false"
+        (didDismiss)="cerrarToast()"
       ></ion-toast>
     </ion-content>
   `,
@@ -358,12 +398,14 @@ interface InspeccionFormGroup {
 })
 export class NuevaInspeccionPage implements OnInit {
   readonly maxFotos = MAX_FOTOS;
+  readonly fechaMaxima = fechaLocalHoy();
   tiposInspeccion: TipoInspeccion[] = [];
   errorFotos = '';
   guardando = false;
   toastAbierto = false;
   toastMensaje = '';
   toastColor: 'success' | 'danger' = 'danger';
+  navegarAlListadoDespuesDelToast = false;
 
   form: FormGroup<InspeccionFormGroup>;
 
@@ -373,12 +415,12 @@ export class NuevaInspeccionPage implements OnInit {
     private readonly cameraService: CameraService,
     private readonly router: Router
   ) {
-    const hoyIso = new Date().toISOString().slice(0, 10);
+    const hoyIso = this.fechaMaxima;
 
     this.form = this.fb.group<InspeccionFormGroup>(
       {
         sitioEquipo: this.fb.control('', {
-          validators: [Validators.required, Validators.minLength(3)],
+          validators: [Validators.required, Validators.minLength(5), Validators.maxLength(60)],
         }),
         tipoInspeccionId: new FormControl<number | null>(null, {
           validators: [Validators.required],
@@ -396,11 +438,12 @@ export class NuevaInspeccionPage implements OnInit {
         fotografias: this.fb.array<FormControl<FotografiaInspeccion>>([]),
       },
       {
-        validators: [seguimientoPosteriorValidator()],
+        validators: [seguimientoPosteriorValidator(), evidenciaMinimaValidator],
       }
     );
 
     this.configurarReglasCondicionales();
+    this.validarFotos();
   }
 
   get fotosArray(): FormArray<FormControl<FotografiaInspeccion>> {
@@ -425,7 +468,7 @@ export class NuevaInspeccionPage implements OnInit {
 
       if (estado === 'No conforme') {
         sevCtrl.setValidators([Validators.required]);
-        obsCtrl.setValidators([Validators.required]);
+        obsCtrl.setValidators([Validators.required, Validators.minLength(20)]);
       } else {
         sevCtrl.clearValidators();
         sevCtrl.setValue(null);
@@ -505,7 +548,7 @@ export class NuevaInspeccionPage implements OnInit {
     const formData = new FormData();
     formData.append('sitioEquipo', raw.sitioEquipo.trim());
     formData.append('tipoInspeccionId', String(raw.tipoInspeccionId));
-    formData.append('fechaInspeccion', raw.fechaInspeccion);
+    formData.append('fechaInspeccion', raw.fechaInspeccion.slice(0, 10));
     formData.append('estado', raw.estado);
     formData.append('observaciones', raw.observaciones.trim());
     formData.append('requiereSeguimiento', String(raw.requiereSeguimiento));
@@ -514,7 +557,7 @@ export class NuevaInspeccionPage implements OnInit {
       formData.append('severidad', raw.severidad);
     }
     if (raw.requiereSeguimiento && raw.fechaSeguimiento) {
-      formData.append('fechaSeguimiento', raw.fechaSeguimiento);
+      formData.append('fechaSeguimiento', raw.fechaSeguimiento.slice(0, 10));
     }
 
     raw.fotografias.forEach((foto, idx) => {
@@ -529,11 +572,11 @@ export class NuevaInspeccionPage implements OnInit {
       .crearInspeccion(formData)
       .pipe(finalize(() => (this.guardando = false)))
       .subscribe({
-        next: () => {
-          this.toastMensaje = 'Inspección registrada correctamente.';
+        next: (inspeccion) => {
+          this.toastMensaje = `Inspección ${inspeccion.codigo} registrada correctamente.`;
           this.toastColor = 'success';
+          this.navegarAlListadoDespuesDelToast = true;
           this.toastAbierto = true;
-          this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
         },
         error: (err) => {
           this.toastMensaje = err?.error?.message || 'No se pudo guardar la inspección.';
@@ -541,5 +584,12 @@ export class NuevaInspeccionPage implements OnInit {
           this.toastAbierto = true;
         },
       });
+  }
+
+  cerrarToast(): void {
+    this.toastAbierto = false;
+    if (this.navegarAlListadoDespuesDelToast) {
+      this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
+    }
   }
 }

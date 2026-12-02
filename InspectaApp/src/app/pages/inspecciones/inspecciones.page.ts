@@ -68,7 +68,12 @@ import { InspeccionesService } from '../../services/inspecciones.service';
   template: `
     <ion-header>
       <ion-toolbar color="primary">
-        <ion-title>Elvis Joel Chang Salazar · {{ carneUltimos4 }}</ion-title>
+        <ion-title>
+          <ng-container *ngIf="authService.usuario$ | async as usuario; else encabezadoGenerico">
+            {{ usuario.nombreCompleto }} · {{ usuario.carneUltimos4 || carneUltimos4 }}
+          </ng-container>
+          <ng-template #encabezadoGenerico>InspectaApp</ng-template>
+        </ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="irAPerfil()" aria-label="Perfil">
             <ion-icon slot="icon-only" name="person-circle-outline"></ion-icon>
@@ -135,6 +140,12 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         </ion-card-header>
 
         <ion-card-content>
+          <img
+            *ngIf="item.fotografias?.length"
+            class="miniatura"
+            [src]="item.fotografias[0].url"
+            alt="Primera fotografía de evidencia"
+          />
           <p *ngIf="item.observaciones">{{ item.observaciones }}</p>
           <p class="meta-fotos">Evidencias: {{ item.fotografias.length || 0 }} foto(s)</p>
         </ion-card-content>
@@ -173,6 +184,12 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         font-size: 0.85rem;
         font-weight: 600;
       }
+      .miniatura {
+        width: 100%;
+        max-height: 180px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
     `,
   ],
 })
@@ -190,7 +207,7 @@ export class InspeccionesPage implements OnInit {
 
   constructor(
     private readonly inspeccionesService: InspeccionesService,
-    private readonly authService: AuthService,
+    public readonly authService: AuthService,
     private readonly router: Router
   ) {
     addIcons({ add, personCircleOutline, logOutOutline });

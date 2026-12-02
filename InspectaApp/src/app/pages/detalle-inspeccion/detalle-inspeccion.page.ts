@@ -224,7 +224,7 @@ export class DetalleInspeccionPage implements OnInit {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
-      this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
+      this.mostrarErrorYRegresar('No se indicó qué inspección consultar.');
       return;
     }
 
@@ -234,10 +234,16 @@ export class DetalleInspeccionPage implements OnInit {
       .pipe(finalize(() => (this.cargando = false)))
       .subscribe({
         next: (data) => (this.inspeccion = data),
-        error: () => {
-          this.toastMensaje = 'No se pudo cargar el detalle de la inspección.';
+        error: (error) => {
+          this.toastMensaje =
+            error.status === 404
+              ? 'La inspección no existe o no tienes permiso para verla.'
+              : 'No se pudo cargar el detalle de la inspección.';
           this.toastColor = 'danger';
           this.toastAbierto = true;
+          if (error.status === 404 || error.status === 400) {
+            setTimeout(() => this.router.navigateByUrl('/inspecciones', { replaceUrl: true }), 2500);
+          }
         },
       });
   }
@@ -268,5 +274,12 @@ export class DetalleInspeccionPage implements OnInit {
         this.toastAbierto = true;
       },
     });
+  }
+
+  private mostrarErrorYRegresar(mensaje: string): void {
+    this.toastMensaje = mensaje;
+    this.toastColor = 'danger';
+    this.toastAbierto = true;
+    setTimeout(() => this.router.navigateByUrl('/inspecciones', { replaceUrl: true }), 2500);
   }
 }

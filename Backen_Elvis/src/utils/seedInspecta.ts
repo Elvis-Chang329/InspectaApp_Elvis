@@ -7,6 +7,7 @@ const TIPOS_INSPECCION = [
     ['Mantenimiento Eléctrico', 'Revisión de tableros, cableado y voltajes'],
     ['Seguridad Ocupacional', 'Revisión de extintores, señalización y equipo EPP'],
     ['Infraestructura', 'Revisión de muros, techos y salidas de emergencia'],
+    ['Protección contra incendios', 'Revisión de extintores, alarmas y rutas de evacuación'],
 ];
 
 export const seedInspectaData = async (): Promise<void> => {
