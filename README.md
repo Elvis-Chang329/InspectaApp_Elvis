@@ -51,7 +51,7 @@ docker compose up --build
 El backend crea las tablas de inspecciones y sus catálogos al iniciar. Configura
 `JWT_SECRET` en `Backen_Elvis/.env` con un valor aleatorio largo antes de usar
 la autenticación. En desarrollo (`NODE_ENV=development`) se cargan los tres
-tipos de inspección y la cuenta de prueba `inspector@dominio.com` / `1234`;
+tipos de inspección y la cuenta de prueba `elvis@gmail.com` / `password`;
 esa cuenta no se crea en producción.
 
 La API móvil usa estas rutas (las inspecciones y el perfil requieren
