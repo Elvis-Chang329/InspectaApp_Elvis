@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
 import {
   IonHeader,
   IonToolbar,
@@ -29,7 +29,16 @@ import {
   IonToast,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { add, personCircleOutline, logOutOutline } from 'ionicons/icons';
+import {
+  add,
+  personCircleOutline,
+  logOutOutline,
+  clipboardOutline,
+  cameraOutline,
+  calendarOutline,
+} from 'ionicons/icons';
+import { finalize } from 'rxjs';
+
 import { environment } from '../../../environments/environment';
 import { EstadoInspeccion, Inspeccion } from '../../models/inspeccion.models';
 import { AuthService } from '../../services/auth.service';
@@ -84,21 +93,23 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         </ion-buttons>
       </ion-toolbar>
 
-      <ion-toolbar>
-        <ion-segment [(ngModel)]="filtroEstado" (ionChange)="cargarInspecciones()">
-          <ion-segment-button value="Todas">
-            <ion-label>Todas</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="Conforme">
-            <ion-label>Conformes</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="No conforme">
-            <ion-label>No conformes</ion-label>
-          </ion-segment-button>
-        </ion-segment>
+      <ion-toolbar class="filter-toolbar">
+        <div class="segment-wrap">
+          <ion-segment [(ngModel)]="filtroEstado" (ionChange)="cargarInspecciones()">
+            <ion-segment-button value="Todas">
+              <ion-label>Todas</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="Conforme">
+              <ion-label>Conformes</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="No conforme">
+              <ion-label>No conformes</ion-label>
+            </ion-segment-button>
+          </ion-segment>
+        </div>
       </ion-toolbar>
 
-      <ion-toolbar>
+      <ion-toolbar class="search-toolbar">
         <ion-searchbar
           [(ngModel)]="terminoBusqueda"
           (ionInput)="aplicarFiltroLocal()"
@@ -127,24 +138,35 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         <p>Cargando inspecciones...</p>
       </div>
 
-      <div class="estado-centrado" *ngIf="!cargando && inspeccionesFiltradas.length === 0">
-        <p>No hay inspecciones registradas para este filtro.</p>
+      <div class="empty-card" *ngIf="!cargando && inspeccionesFiltradas.length === 0">
+        <div class="empty-icon">
+          <ion-icon name="clipboard-outline"></ion-icon>
+        </div>
+        <h2>Sin registros aún</h2>
+        <p>No hay inspecciones registradas para este filtro. Crea una nueva visita para comenzar.</p>
+        <ion-button color="primary" (click)="nuevaInspeccion()">
+          <ion-icon slot="start" name="add"></ion-icon>
+          Nueva inspección
+        </ion-button>
       </div>
 
-      <ion-card *ngFor="let item of inspeccionesFiltradas" button (click)="verDetalle(item.id)">
+      <ion-card *ngFor="let item of inspeccionesFiltradas" button (click)="verDetalle(item.id)" class="insp-card">
         <ion-card-header>
           <div class="fila-chips">
-            <ion-chip [color]="item.estado === 'Conforme' ? 'success' : 'danger'">
+            <ion-chip [color]="item.estado === 'Conforme' ? 'success' : 'danger'" class="status-chip">
               <ion-label>{{ item.estado }}</ion-label>
             </ion-chip>
-            <ion-chip *ngIf="item.severidad" [color]="colorSeveridad(item.severidad)">
-              <ion-label>Severidad: {{ item.severidad }}</ion-label>
+            <ion-chip *ngIf="item.severidad" [color]="colorSeveridad(item.severidad)" class="status-chip">
+              <ion-label>{{ item.severidad }}</ion-label>
             </ion-chip>
+            <span class="codigo-badge">{{ item.codigo }}</span>
           </div>
-          <ion-card-title>{{ item.codigo }} — {{ item.sitioEquipo }}</ion-card-title>
+          <ion-card-title>{{ item.sitioEquipo }}</ion-card-title>
           <ion-card-subtitle>
-            {{ item.tipoInspeccionNombre || 'Tipo #' + item.tipoInspeccionId }} ·
-            {{ item.fechaInspeccion | date: 'dd/MM/yyyy' }}
+            <span>{{ item.tipoInspeccionNombre || 'Tipo #' + item.tipoInspeccionId }}</span>
+            <span class="dot">·</span>
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{ item.fechaInspeccion | date: 'dd/MM/yyyy' : 'UTC' }}</span>
           </ion-card-subtitle>
         </ion-card-header>
 
@@ -155,13 +177,19 @@ import { InspeccionesService } from '../../services/inspecciones.service';
             [src]="item.fotografias[0].url"
             alt="Primera fotografía de evidencia"
           />
-          <p *ngIf="item.observaciones">{{ item.observaciones }}</p>
-          <p class="meta-fotos">Evidencias: {{ item.fotografias.length || 0 }} foto(s)</p>
+          <p class="obs-preview" *ngIf="item.observaciones">{{ item.observaciones }}</p>
+          <div class="meta-row">
+            <span class="meta-fotos">
+              <ion-icon name="camera-outline"></ion-icon>
+              {{ item.fotografias.length || 0 }} evidencia(s)
+            </span>
+            <span class="ver-mas">Ver detalle →</span>
+          </div>
         </ion-card-content>
       </ion-card>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button color="primary" (click)="nuevaInspeccion()">
+        <ion-fab-button color="primary" (click)="nuevaInspeccion()" aria-label="Nueva inspección">
           <ion-icon name="add"></ion-icon>
         </ion-fab-button>
       </ion-fab>
@@ -177,27 +205,43 @@ import { InspeccionesService } from '../../services/inspecciones.service';
   `,
   styles: [
     `
+      .filter-toolbar {
+        --min-height: 52px;
+        --padding-top: 8px;
+        --padding-bottom: 4px;
+        --padding-start: 12px;
+        --padding-end: 12px;
+        --border-width: 0;
+      }
+      .search-toolbar {
+        --min-height: 52px;
+        --padding-start: 8px;
+        --padding-end: 8px;
+      }
+      .segment-wrap {
+        width: 100%;
+      }
       .dashboard-intro {
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
         gap: 16px;
-        padding: 14px 4px 18px;
+        padding: 8px 4px 16px;
       }
       .dashboard-intro h1 {
         margin: 0;
         color: #142b39;
-        font-size: 1.55rem;
-        font-weight: 750;
+        font-size: 1.5rem;
+        font-weight: 800;
         letter-spacing: -0.03em;
       }
       .dashboard-intro p {
-        margin: 6px 0 0;
-        color: #667783;
-        font-size: 0.9rem;
+        margin: 4px 0 0;
+        color: #64748b;
+        font-size: 0.88rem;
       }
       .dashboard-intro .eyebrow {
-        margin: 0 0 5px;
+        margin: 0 0 4px;
         color: var(--ion-color-primary);
         font-size: 0.68rem;
         font-weight: 700;
@@ -205,35 +249,124 @@ import { InspeccionesService } from '../../services/inspecciones.service';
       }
       .record-count {
         flex: 0 0 auto;
-        padding: 8px 11px;
-        border: 1px solid #dce7eb;
+        padding: 7px 12px;
+        border: 1px solid #d5e3ea;
         border-radius: 999px;
-        background: #fff;
+        background: #ffffff;
         color: var(--ion-color-primary);
         font-size: 0.78rem;
         font-weight: 700;
-      }
-      .fila-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 6px;
+        box-shadow: 0 2px 6px rgb(15 23 42 / 5%);
       }
       .estado-centrado {
         text-align: center;
-        padding: 36px 16px;
-        color: var(--ion-color-medium);
+        padding: 48px 16px;
+        color: #64748b;
       }
-      .meta-fotos {
-        margin-top: 6px;
-        font-size: 0.85rem;
-        font-weight: 600;
+      .empty-card {
+        margin-top: 12px;
+        padding: 32px 24px;
+        border-radius: 20px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        text-align: center;
+        box-shadow: 0 8px 24px rgb(15 23 42 / 5%);
+      }
+      .empty-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 14px;
+        border-radius: 18px;
+        background: #e6f2f6;
+        color: var(--ion-color-primary);
+        display: grid;
+        place-items: center;
+        font-size: 1.8rem;
+      }
+      .empty-card h2 {
+        margin: 0 0 6px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #162635;
+      }
+      .empty-card p {
+        margin: 0 0 20px;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: #64748b;
+      }
+      .insp-card ion-card-title {
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: #162635;
+        margin-top: 4px;
+      }
+      .insp-card ion-card-subtitle {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.82rem;
+        color: #64748b;
+        margin-top: 4px;
+        text-transform: none;
+      }
+      .fila-chips {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .status-chip {
+        height: 26px;
+        margin: 0;
+        font-size: 0.74rem;
+      }
+      .codigo-badge {
+        margin-left: auto;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #475569;
+        background: #f1f5f9;
+        padding: 4px 8px;
+        border-radius: 6px;
       }
       .miniatura {
         width: 100%;
-        max-height: 180px;
+        height: 170px;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+      }
+      .obs-preview {
+        margin: 0 0 10px;
+        color: #334155;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px solid #f1f5f9;
+      }
+      .meta-fotos {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #475569;
+      }
+      .ver-mas {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--ion-color-primary);
       }
     `,
   ],
@@ -253,9 +386,10 @@ export class InspeccionesPage {
   constructor(
     private readonly inspeccionesService: InspeccionesService,
     public readonly authService: AuthService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
   ) {
-    addIcons({ add, personCircleOutline, logOutOutline });
+    addIcons({ add, personCircleOutline, logOutOutline, clipboardOutline, cameraOutline, calendarOutline });
   }
 
   ionViewWillEnter(): void {
@@ -264,6 +398,7 @@ export class InspeccionesPage {
 
   cargarInspecciones(event?: CustomEvent): void {
     this.cargando = !event;
+    this.cdr.markForCheck();
     this.inspeccionesService
       .listarInspecciones(this.filtroEstado)
       .pipe(
@@ -271,16 +406,19 @@ export class InspeccionesPage {
           this.cargando = false;
           const refresher = event?.target as { complete?: () => void } | undefined;
           refresher?.complete?.();
-        })
+          this.cdr.markForCheck();
+        }),
       )
       .subscribe({
         next: (lista) => {
           this.inspecciones = lista ?? [];
           this.aplicarFiltroLocal();
+          this.cdr.markForCheck();
         },
         error: () => {
           this.toastMensaje = 'No se pudieron cargar las inspecciones desde el servidor.';
           this.toastAbierto = true;
+          this.cdr.markForCheck();
         },
       });
   }

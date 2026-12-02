@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
 import {
   IonHeader,
   IonToolbar,
@@ -27,7 +27,9 @@ import {
   IonToast,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { trashOutline, closeOutline } from 'ionicons/icons';
+import { trashOutline, closeOutline, calendarOutline, cameraOutline } from 'ionicons/icons';
+import { finalize } from 'rxjs';
+
 import { FotografiaInspeccion, Inspeccion } from '../../models/inspeccion.models';
 import { InspeccionesService } from '../../services/inspecciones.service';
 
@@ -80,48 +82,58 @@ import { InspeccionesService } from '../../services/inspecciones.service';
         <p>Cargando detalle...</p>
       </div>
 
-      <ion-card *ngIf="!cargando && inspeccion">
+      <ion-card *ngIf="!cargando && inspeccion" class="detalle-card">
         <ion-card-header>
           <div class="fila-chips">
-            <ion-chip [color]="inspeccion.estado === 'Conforme' ? 'success' : 'danger'">
+            <ion-chip [color]="inspeccion.estado === 'Conforme' ? 'success' : 'danger'" class="status-chip">
               <ion-label>{{ inspeccion.estado }}</ion-label>
             </ion-chip>
-            <ion-chip *ngIf="inspeccion.severidad" color="danger">
+            <ion-chip *ngIf="inspeccion.severidad" [color]="colorSeveridad(inspeccion.severidad)" class="status-chip">
               <ion-label>Severidad: {{ inspeccion.severidad }}</ion-label>
             </ion-chip>
           </div>
           <ion-card-title>{{ inspeccion.sitioEquipo }}</ion-card-title>
           <ion-card-subtitle>
-            {{ inspeccion.tipoInspeccionNombre || 'Tipo #' + inspeccion.tipoInspeccionId }} ·
-            {{ inspeccion.fechaInspeccion | date: 'dd/MM/yyyy' }}
+            <span>{{ inspeccion.tipoInspeccionNombre || 'Tipo #' + inspeccion.tipoInspeccionId }}</span>
+            <span>·</span>
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{ inspeccion.fechaInspeccion | date: 'dd/MM/yyyy' : 'UTC' }}</span>
           </ion-card-subtitle>
         </ion-card-header>
 
         <ion-card-content>
-          <p><strong>Código:</strong> {{ inspeccion.codigo }}</p>
-          <p *ngIf="inspeccion.observaciones">
-            <strong>Observaciones:</strong> {{ inspeccion.observaciones }}
-          </p>
-          <p>
-            <strong>Requiere seguimiento:</strong>
-            {{ inspeccion.requiereSeguimiento ? 'Sí' : 'No' }}
-          </p>
-          <p *ngIf="inspeccion.requiereSeguimiento && inspeccion.fechaSeguimiento">
-            <strong>Fecha de seguimiento:</strong>
-            {{ inspeccion.fechaSeguimiento | date: 'dd/MM/yyyy' }}
-          </p>
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-label">Código</span>
+              <span class="info-value">{{ inspeccion.codigo }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Requiere seguimiento</span>
+              <span class="info-value">{{ inspeccion.requiereSeguimiento ? 'Sí' : 'No' }}</span>
+            </div>
+            <div class="info-row" *ngIf="inspeccion.requiereSeguimiento && inspeccion.fechaSeguimiento">
+              <span class="info-label">Fecha de seguimiento</span>
+              <span class="info-value">{{ inspeccion.fechaSeguimiento | date: 'dd/MM/yyyy' : 'UTC' }}</span>
+            </div>
+          </div>
 
-          <div class="seccion-fotos ion-margin-top">
-            <strong>Fotografías de evidencia ({{ inspeccion.fotografias.length || 0 }})</strong>
-            <ion-grid>
+          <div class="obs-box" *ngIf="inspeccion.observaciones">
+            <span class="obs-title">Observaciones</span>
+            <p>{{ inspeccion.observaciones }}</p>
+          </div>
+
+          <div class="seccion-fotos">
+            <div class="fotos-header">
+              <strong>
+                <ion-icon name="camera-outline"></ion-icon>
+                Evidencia fotográfica ({{ inspeccion.fotografias.length || 0 }})
+              </strong>
+              <span class="fotos-hint">Toca para ampliar</span>
+            </div>
+            <ion-grid class="ion-no-padding">
               <ion-row>
-                <ion-col size="6" *ngFor="let foto of inspeccion.fotografias">
-                  <img
-                    class="miniatura"
-                    [src]="foto.url"
-                    alt="Evidencia de inspección"
-                    (click)="abrirFoto(foto)"
-                  />
+                <ion-col size="6" *ngFor="let foto of inspeccion.fotografias" class="foto-col">
+                  <img class="miniatura" [src]="foto.url" alt="Evidencia de inspección" (click)="abrirFoto(foto)" />
                 </ion-col>
               </ion-row>
             </ion-grid>
@@ -166,27 +178,121 @@ import { InspeccionesService } from '../../services/inspecciones.service';
   `,
   styles: [
     `
+      .detalle-card ion-card-title {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #162635;
+        margin-top: 6px;
+      }
+      .detalle-card ion-card-subtitle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+        color: #64748b;
+        font-size: 0.85rem;
+        text-transform: none;
+      }
       .fila-chips {
         display: flex;
+        flex-wrap: wrap;
         gap: 6px;
-        margin-bottom: 6px;
+        margin-bottom: 4px;
+      }
+      .status-chip {
+        height: 26px;
+        margin: 0;
+        font-size: 0.76rem;
+      }
+      .info-grid {
+        display: grid;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+      }
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .info-label {
+        font-size: 0.84rem;
+        color: #64748b;
+        font-weight: 500;
+      }
+      .info-value {
+        font-size: 0.88rem;
+        color: #162635;
+        font-weight: 700;
+      }
+      .obs-box {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border-left: 3px solid var(--ion-color-primary);
+      }
+      .obs-title {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ion-color-primary);
+        margin-bottom: 4px;
+      }
+      .obs-box p {
+        margin: 0;
+        color: #334155;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      .seccion-fotos {
+        margin-top: 18px;
+      }
+      .fotos-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .fotos-header strong {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #162635;
+        font-size: 0.92rem;
+      }
+      .fotos-hint {
+        font-size: 0.76rem;
+        color: #64748b;
+      }
+      .foto-col {
+        padding: 4px;
       }
       .estado-centrado {
         text-align: center;
-        padding: 36px 16px;
-        color: var(--ion-color-medium);
+        padding: 48px 16px;
+        color: #64748b;
       }
       .miniatura {
         width: 100%;
-        height: 130px;
+        height: 136px;
         object-fit: cover;
-        border-radius: 8px;
+        border-radius: 12px;
         cursor: pointer;
+        border: 1px solid #e2e8f0;
+      }
+      .visor-modal {
+        --background: #0f172a;
       }
       .visor-modal img {
         width: 100%;
         height: auto;
-        border-radius: 8px;
+        border-radius: 12px;
       }
     `,
   ],
@@ -216,9 +322,10 @@ export class DetalleInspeccionPage implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-    private readonly inspeccionesService: InspeccionesService
+    private readonly inspeccionesService: InspeccionesService,
+    private readonly cdr: ChangeDetectorRef,
   ) {
-    addIcons({ trashOutline, closeOutline });
+    addIcons({ trashOutline, closeOutline, calendarOutline, cameraOutline });
   }
 
   ngOnInit(): void {
@@ -229,11 +336,20 @@ export class DetalleInspeccionPage implements OnInit {
     }
 
     this.cargando = true;
+    this.cdr.markForCheck();
     this.inspeccionesService
       .obtenerPorId(id)
-      .pipe(finalize(() => (this.cargando = false)))
+      .pipe(
+        finalize(() => {
+          this.cargando = false;
+          this.cdr.markForCheck();
+        }),
+      )
       .subscribe({
-        next: (data) => (this.inspeccion = data),
+        next: (data) => {
+          this.inspeccion = data;
+          this.cdr.markForCheck();
+        },
         error: (error) => {
           this.toastMensaje =
             error.status === 404
@@ -241,6 +357,7 @@ export class DetalleInspeccionPage implements OnInit {
               : 'No se pudo cargar el detalle de la inspección.';
           this.toastColor = 'danger';
           this.toastAbierto = true;
+          this.cdr.markForCheck();
           if (error.status === 404 || error.status === 400) {
             setTimeout(() => this.router.navigateByUrl('/inspecciones', { replaceUrl: true }), 2500);
           }
@@ -248,12 +365,27 @@ export class DetalleInspeccionPage implements OnInit {
       });
   }
 
+  colorSeveridad(sev: string): string {
+    switch (sev) {
+      case 'Crítica':
+        return 'danger';
+      case 'Alta':
+        return 'warning';
+      case 'Media':
+        return 'primary';
+      default:
+        return 'medium';
+    }
+  }
+
   abrirFoto(foto: FotografiaInspeccion): void {
     this.fotoSeleccionada = foto;
+    this.cdr.markForCheck();
   }
 
   confirmarEliminacion(): void {
     this.alertaEliminarAbierta = true;
+    this.cdr.markForCheck();
   }
 
   private eliminarInspeccion(): void {
@@ -266,12 +398,14 @@ export class DetalleInspeccionPage implements OnInit {
         this.toastMensaje = 'Inspección eliminada.';
         this.toastColor = 'success';
         this.toastAbierto = true;
+        this.cdr.markForCheck();
         this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
       },
       error: () => {
         this.toastMensaje = 'No se pudo eliminar la inspección.';
         this.toastColor = 'danger';
         this.toastAbierto = true;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -280,6 +414,7 @@ export class DetalleInspeccionPage implements OnInit {
     this.toastMensaje = mensaje;
     this.toastColor = 'danger';
     this.toastAbierto = true;
+    this.cdr.markForCheck();
     setTimeout(() => this.router.navigateByUrl('/inspecciones', { replaceUrl: true }), 2500);
   }
 }

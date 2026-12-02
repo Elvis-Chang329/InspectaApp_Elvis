@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, NgForm } from '@angular/forms';
+import { ChangeDetectorRef } from '@angular/core';
+import { Component } from '@angular/core';
+import { NgForm } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
 import {
   IonHeader,
   IonToolbar,
@@ -20,6 +21,8 @@ import {
   IonLoading,
   IonToast,
 } from '@ionic/angular';
+import { finalize } from 'rxjs';
+
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -137,7 +140,11 @@ import { AuthService } from '../../services/auth.service';
         </ion-card>
       </main>
 
-      <ion-loading [isOpen]="cargando" message="Validando credenciales..."></ion-loading>
+      <ion-loading
+        [isOpen]="cargando"
+        message="Validando credenciales..."
+        (didDismiss)="cargando = false"
+      ></ion-loading>
 
       <ion-toast
         [isOpen]="toastAbierto"
@@ -197,21 +204,28 @@ import { AuthService } from '../../services/auth.service';
       }
       .login-card {
         --background: #ffffff;
-        --color: #1d2b36;
+        --color: #162635;
         margin: 0;
-        padding: 8px;
+        padding: 8px 4px;
+      }
+      .login-card ion-item {
+        --padding-start: 0;
+        --inner-padding-end: 0;
+        --background: transparent;
       }
       ion-card-title {
         font-size: 1.35rem;
         font-weight: 700;
+        color: #162635;
       }
       .error-msg {
-        padding: 4px 16px 0;
+        padding: 4px 2px 0;
         font-size: 0.8rem;
       }
       .password-visibility {
-        --padding-start: 4px;
-        --padding-end: 4px;
+        --padding-start: 6px;
+        --padding-end: 6px;
+        font-size: 0.8rem;
       }
     `,
   ],
@@ -231,7 +245,8 @@ export class LoginPage {
 
   constructor(
     private readonly authService: AuthService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
 
   onSubmit(form: NgForm): void {
@@ -241,18 +256,28 @@ export class LoginPage {
     }
 
     this.cargando = true;
+    this.cdr.markForCheck();
     this.authService
       .login(this.credenciales.correo.trim(), this.credenciales.password)
-      .pipe(finalize(() => (this.cargando = false)))
+      .pipe(
+        finalize(() => {
+          this.cargando = false;
+          this.cdr.markForCheck();
+        }),
+      )
       .subscribe({
         next: () => {
+          this.cargando = false;
           this.mostrarToast('Sesión iniciada correctamente.', 'success');
+          this.cdr.detectChanges();
           this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
         },
         error: (err) => {
-          const msg = err?.name === 'TimeoutError' || err?.status === 0
-            ? 'El servidor no respondió en 10 segundos. Revisa la conexión o el backend e inténtalo de nuevo.'
-            : err?.error?.message || 'No se pudo iniciar sesión. Verifica tus datos o conexión.';
+          this.cargando = false;
+          const msg =
+            err?.name === 'TimeoutError' || err?.status === 0
+              ? 'El servidor no respondió en 10 segundos. Revisa la conexión o el backend e inténtalo de nuevo.'
+              : err?.error?.message || 'No se pudo iniciar sesión. Verifica tus datos o conexión.';
           this.mostrarToast(msg, 'danger');
         },
       });
@@ -262,5 +287,6 @@ export class LoginPage {
     this.toastMensaje = mensaje;
     this.toastColor = color;
     this.toastAbierto = true;
+    this.cdr.markForCheck();
   }
 }

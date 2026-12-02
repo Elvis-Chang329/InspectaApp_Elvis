@@ -75,9 +75,11 @@ Thumbs.db
 /blob-report/
 /playwright/.cache/
 
-# Environment variables and secrets
+# Environment variables, secrets and Android binaries
 .env
 .env.local
 .env.*.local
 *.jks
 *.keystore
+*.apk
+*.aab

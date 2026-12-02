@@ -1,14 +1,3 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
 
@@ -18,76 +7,151 @@
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
 
-/* Optional CSS utils that can be commented out */
+/* Optional CSS utils */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
-
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
-
+html,
 body {
-  font-family: Inter, "Segoe UI", Roboto, sans-serif;
-  background: #f3f6f8;
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f4f7f9;
+  color: #162635;
 }
 
 ion-content {
-  --background: #f3f6f8;
-  --color: #1d2b36;
+  --background: #f4f7f9;
+  --color: #162635;
 }
 
 ion-header {
-  box-shadow: none;
+  box-shadow: 0 2px 12px rgb(15 23 42 / 6%);
+}
+
+ion-header::after {
+  display: none;
 }
 
 ion-header ion-toolbar[color="primary"] {
-  --background: var(--ion-color-primary);
+  --background: linear-gradient(135deg, #164e63 0%, #0e3a4d 100%);
   --color: #ffffff;
+  --border-width: 0;
+  --min-height: 58px;
+}
+
+ion-header ion-toolbar[color="primary"] ion-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 ion-toolbar:not([color]) {
   --background: #ffffff;
-  --color: #1d2b36;
+  --color: #162635;
+  --border-color: #e2e8f0;
 }
 
 ion-card {
   --background: #ffffff;
-  --color: #1d2b36;
+  --color: #162635;
   margin: 12px 0;
-  border: 1px solid #e4ebef;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
-  box-shadow: 0 8px 24px rgb(22 53 69 / 7%);
+  box-shadow: 0 6px 20px rgb(15 23 42 / 5%);
 }
 
 ion-item {
   --background: #ffffff;
-  --color: #1d2b36;
-  --border-radius: 12px;
-  --min-height: 54px;
-  margin-block: 4px;
+  --color: #162635;
+  --border-color: #e2e8f0;
+  --highlight-color-focused: var(--ion-color-primary);
+  --highlight-color-valid: var(--ion-color-primary);
+  --highlight-color-invalid: var(--ion-color-danger);
+}
+
+ion-input,
+ion-textarea,
+ion-select {
+  --color: #162635;
+  --placeholder-color: #94a3b8;
+  --placeholder-opacity: 1;
 }
 
 ion-button {
   --border-radius: 12px;
   font-weight: 600;
   text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 ion-searchbar {
+  --background: #f1f5f9;
+  --color: #162635;
+  --placeholder-color: #64748b;
+  --icon-color: #64748b;
+  --clear-button-color: #64748b;
   --border-radius: 12px;
-  --box-shadow: 0 4px 14px rgb(22 53 69 / 7%);
+  --box-shadow: none;
+  padding-top: 6px;
+  padding-bottom: 10px;
+}
+
+ion-segment {
+  --background: #edf2f6;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+ion-segment-button {
+  --color: #475569;
+  --color-checked: #ffffff;
+  --indicator-color: var(--ion-color-primary);
+  --indicator-box-shadow: 0 2px 8px rgb(22 78 99 / 28%);
+  --border-radius: 9px;
+  min-height: 36px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+ion-toggle {
+  --track-background: #cbd5e1;
+  --track-background-checked: var(--ion-color-primary);
+  --handle-background: #ffffff;
+  --handle-background-checked: #ffffff;
+}
+
+ion-radio {
+  --color: #94a3b8;
+  --color-checked: var(--ion-color-primary);
+}
+
+ion-datetime {
+  --background: #ffffff;
+  --background-rgb: 255, 255, 255;
+  color: #162635;
+  border-radius: 16px;
+}
+
+ion-datetime-button::part(native) {
+  background: #edf2f6;
+  color: #164e63;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+ion-loading {
+  --background: #ffffff;
+  --spinner-color: var(--ion-color-primary);
+  color: #162635;
 }
 
 ion-chip {
   font-weight: 600;
+  font-size: 0.78rem;
 }

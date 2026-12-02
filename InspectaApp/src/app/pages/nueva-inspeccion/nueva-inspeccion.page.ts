@@ -1,18 +1,16 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
-  FormControl,
   FormGroup,
   NonNullableFormBuilder,
-  ReactiveFormsModule,
   ValidationErrors,
   ValidatorFn,
-  Validators,
 } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
 import {
   IonHeader,
   IonToolbar,
@@ -26,11 +24,14 @@ import {
   IonSelectOption,
   IonTextarea,
   IonDatetime,
+  IonDatetimeButton,
+  IonModal,
   IonLabel,
   IonRadio,
   IonRadioGroup,
   IonToggle,
   IonButton,
+  IonIcon,
   IonText,
   IonGrid,
   IonRow,
@@ -38,14 +39,19 @@ import {
   IonLoading,
   IonToast,
 } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { cameraOutline, calendarOutline, refreshOutline, trashOutline, checkmarkCircleOutline } from 'ionicons/icons';
+import { finalize } from 'rxjs';
+
 import {
   EstadoInspeccion,
   FotografiaInspeccion,
   SeveridadInspeccion,
   TipoInspeccion,
 } from '../../models/inspeccion.models';
+import { CameraService } from '../../services/camera.service';
+import { MAX_FOTOS } from '../../services/camera.service';
 import { InspeccionesService } from '../../services/inspecciones.service';
-import { CameraService, MAX_FOTOS } from '../../services/camera.service';
 
 function fechaNoFuturaValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -55,7 +61,11 @@ function fechaNoFuturaValidator(): ValidatorFn {
     }
     const soloFecha = valor.slice(0, 10);
     const fecha = new Date(`${soloFecha}T00:00:00.000Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(soloFecha) || Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== soloFecha) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(soloFecha) ||
+      Number.isNaN(fecha.getTime()) ||
+      fecha.toISOString().slice(0, 10) !== soloFecha
+    ) {
       return { fechaInvalida: true };
     }
     return soloFecha > fechaLocalHoy() ? { fechaFutura: true } : null;
@@ -136,11 +146,14 @@ interface InspeccionFormGroup {
     IonSelectOption,
     IonTextarea,
     IonDatetime,
+    IonDatetimeButton,
+    IonModal,
     IonLabel,
     IonRadio,
     IonRadioGroup,
     IonToggle,
     IonButton,
+    IonIcon,
     IonText,
     IonGrid,
     IonRow,
@@ -159,142 +172,219 @@ interface InspeccionFormGroup {
     </ion-header>
 
     <ion-content class="ion-padding">
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <ion-item lines="full">
-          <ion-input
-            label="Sitio o equipo inspeccionado"
-            labelPlacement="stacked"
-            formControlName="sitioEquipo"
-            maxlength="60"
-            placeholder="Ej. Tablero Principal Planta Norte"
-          ></ion-input>
-        </ion-item>
-        <div class="error-msg" *ngIf="form.controls.sitioEquipo.invalid && form.controls.sitioEquipo.touched">
-          <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['required']">
-            El sitio o equipo es obligatorio.
-          </ion-text>
-          <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['minlength']">
-            Ingresa al menos 5 caracteres.
-          </ion-text>
-          <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['maxlength']">
-            Usa como máximo 60 caracteres.
-          </ion-text>
-        </div>
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="form-layout">
+        <!-- Sección 1: Datos generales -->
+        <section class="form-card">
+          <div class="section-header">
+            <span class="section-eyebrow">1. DATOS GENERALES</span>
+          </div>
 
-        <ion-item lines="full" class="ion-margin-top">
-          <ion-select
-            label="Tipo de inspección"
-            labelPlacement="stacked"
-            formControlName="tipoInspeccionId"
-            placeholder="Selecciona una categoría"
-          >
-            <ion-select-option *ngFor="let tipo of tiposInspeccion" [value]="tipo.id">
-              {{ tipo.nombre }}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
-        <div class="error-msg" *ngIf="form.controls.tipoInspeccionId.invalid && form.controls.tipoInspeccionId.touched">
-          <ion-text color="danger">Debes seleccionar un tipo de inspección.</ion-text>
-        </div>
-
-        <ion-item lines="full" class="ion-margin-top">
-          <ion-label position="stacked">Fecha de inspección</ion-label>
-          <ion-datetime
-            presentation="date"
-            [max]="fechaMaxima"
-            formControlName="fechaInspeccion"
-          ></ion-datetime>
-        </ion-item>
-        <div class="error-msg" *ngIf="form.controls.fechaInspeccion.invalid && form.controls.fechaInspeccion.touched">
-          <ion-text color="danger" *ngIf="form.controls.fechaInspeccion.errors?.['required']">
-            La fecha de inspección es obligatoria.
-          </ion-text>
-          <ion-text color="danger" *ngIf="form.controls.fechaInspeccion.errors?.['fechaFutura']">
-            La fecha de inspección no puede ser futura.
-          </ion-text>
-        </div>
-
-        <ion-item lines="none" class="ion-margin-top">
-          <ion-label>Estado de inspección</ion-label>
-        </ion-item>
-        <ion-radio-group formControlName="estado">
-          <ion-item>
-            <ion-radio value="Conforme">Conforme</ion-radio>
+          <ion-item lines="full" class="field-item">
+            <ion-input
+              label="Sitio o equipo inspeccionado"
+              labelPlacement="stacked"
+              formControlName="sitioEquipo"
+              maxlength="60"
+              placeholder="Ej. Tablero Principal Planta Norte"
+            ></ion-input>
           </ion-item>
-          <ion-item>
-            <ion-radio value="No conforme">No conforme</ion-radio>
+          <div class="field-meta">
+            <span
+              class="error-inline"
+              *ngIf="
+                form.controls.sitioEquipo.invalid &&
+                (form.controls.sitioEquipo.touched || form.controls.sitioEquipo.dirty)
+              "
+            >
+              <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['required']">
+                El sitio o equipo es obligatorio.
+              </ion-text>
+              <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['minlength']">
+                Ingresa al menos 5 caracteres.
+              </ion-text>
+              <ion-text color="danger" *ngIf="form.controls.sitioEquipo.errors?.['maxlength']">
+                Máximo 60 caracteres.
+              </ion-text>
+            </span>
+            <span class="char-count">{{ form.controls.sitioEquipo.value.length }}/60</span>
+          </div>
+
+          <ion-item lines="full" class="field-item">
+            <ion-select
+              label="Tipo de inspección"
+              labelPlacement="stacked"
+              interface="action-sheet"
+              cancelText="Cancelar"
+              formControlName="tipoInspeccionId"
+              placeholder="Selecciona una categoría"
+            >
+              <ion-select-option *ngFor="let tipo of tiposInspeccion" [value]="tipo.id">
+                {{ tipo.nombre }}
+              </ion-select-option>
+            </ion-select>
           </ion-item>
-        </ion-radio-group>
-
-        <ion-item lines="full" class="ion-margin-top" *ngIf="form.controls.estado.value === 'No conforme'">
-          <ion-select
-            label="Severidad"
-            labelPlacement="stacked"
-            formControlName="severidad"
-            placeholder="Selecciona severidad"
+          <div
+            class="error-msg"
+            *ngIf="form.controls.tipoInspeccionId.invalid && form.controls.tipoInspeccionId.touched"
           >
-            <ion-select-option value="Baja">Baja</ion-select-option>
-            <ion-select-option value="Media">Media</ion-select-option>
-            <ion-select-option value="Alta">Alta</ion-select-option>
-            <ion-select-option value="Crítica">Crítica</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <div
-          class="error-msg"
-          *ngIf="
-            form.controls.estado.value === 'No conforme' &&
-            form.controls.severidad.invalid &&
-            form.controls.severidad.touched
-          "
-        >
-          <ion-text color="danger">La severidad es obligatoria cuando la inspección es No conforme.</ion-text>
-        </div>
+            <ion-text color="danger">Debes seleccionar un tipo de inspección.</ion-text>
+          </div>
 
-        <ion-item lines="full" class="ion-margin-top">
-          <ion-textarea
-            label="Observaciones"
-            labelPlacement="stacked"
-            rows="3"
-            formControlName="observaciones"
-            placeholder="Describe hallazgos, estado físico o detalles..."
-          ></ion-textarea>
-        </ion-item>
-        <div class="error-msg" *ngIf="form.controls.observaciones.invalid && form.controls.observaciones.touched">
-          <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['required']">
-            Las observaciones son obligatorias cuando la inspección es No conforme.
-          </ion-text>
-          <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['minlength']">
-            Escribe al menos 20 caracteres.
-          </ion-text>
-        </div>
+          <ion-item lines="none" class="field-item date-item">
+            <ion-icon name="calendar-outline" slot="start" class="date-icon"></ion-icon>
+            <ion-label>
+              <span class="date-label">Fecha de inspección</span>
+              <p class="date-sub">Máximo hoy</p>
+            </ion-label>
+            <ion-datetime-button datetime="fecha-inspeccion-dt" slot="end"></ion-datetime-button>
+          </ion-item>
+          <div class="error-msg" *ngIf="form.controls.fechaInspeccion.invalid && form.controls.fechaInspeccion.touched">
+            <ion-text color="danger" *ngIf="form.controls.fechaInspeccion.errors?.['required']">
+              La fecha de inspección es obligatoria.
+            </ion-text>
+            <ion-text color="danger" *ngIf="form.controls.fechaInspeccion.errors?.['fechaFutura']">
+              La fecha de inspección no puede ser futura.
+            </ion-text>
+          </div>
 
-        <ion-item lines="none" class="ion-margin-top">
-          <ion-toggle formControlName="requiereSeguimiento" labelPlacement="end">
-            Requiere seguimiento
-          </ion-toggle>
-        </ion-item>
+          <ion-modal [keepContentsMounted]="true" class="date-modal">
+            <ng-template>
+              <ion-datetime
+                id="fecha-inspeccion-dt"
+                presentation="date"
+                locale="es-ES"
+                [max]="fechaMaxima"
+                [showDefaultButtons]="true"
+                doneText="Listo"
+                cancelText="Cancelar"
+                formControlName="fechaInspeccion"
+              ></ion-datetime>
+            </ng-template>
+          </ion-modal>
+        </section>
 
-        <ion-item lines="full" *ngIf="form.controls.requiereSeguimiento.value">
-          <ion-input
-            label="Fecha de seguimiento"
-            labelPlacement="stacked"
-            type="date"
-            formControlName="fechaSeguimiento"
-          ></ion-input>
-        </ion-item>
-        <div class="error-msg" *ngIf="form.controls.requiereSeguimiento.value && form.touched">
-          <ion-text color="danger" *ngIf="form.errors?.['fechaSeguimientoRequerida']">
-            Indica una fecha de seguimiento.
-          </ion-text>
-          <ion-text color="danger" *ngIf="form.errors?.['seguimientoNoPosterior']">
-            La fecha de seguimiento debe ser posterior a la fecha de inspección.
-          </ion-text>
-        </div>
+        <!-- Sección 2: Resultado y observaciones -->
+        <section class="form-card">
+          <div class="section-header">
+            <span class="section-eyebrow">2. RESULTADO DE LA INSPECCIÓN</span>
+          </div>
 
-        <!-- Evidencia fotográfica con @capacitor/camera -->
-        <div class="seccion-fotos ion-margin-top">
+          <ion-radio-group formControlName="estado" class="radio-list">
+            <ion-item lines="full" class="field-item">
+              <ion-radio value="Conforme" justify="space-between">
+                <span class="radio-title">Conforme</span>
+              </ion-radio>
+            </ion-item>
+            <ion-item lines="none" class="field-item">
+              <ion-radio value="No conforme" justify="space-between">
+                <span class="radio-title">No conforme</span>
+              </ion-radio>
+            </ion-item>
+          </ion-radio-group>
+
+          <ng-container *ngIf="form.controls.estado.value === 'No conforme'">
+            <div class="divider"></div>
+            <ion-item lines="full" class="field-item">
+              <ion-select
+                label="Nivel de severidad"
+                labelPlacement="stacked"
+                interface="action-sheet"
+                cancelText="Cancelar"
+                formControlName="severidad"
+                placeholder="Selecciona severidad"
+              >
+                <ion-select-option value="Baja">Baja</ion-select-option>
+                <ion-select-option value="Media">Media</ion-select-option>
+                <ion-select-option value="Alta">Alta</ion-select-option>
+                <ion-select-option value="Crítica">Crítica (requiere mín. 2 fotos)</ion-select-option>
+              </ion-select>
+            </ion-item>
+            <div
+              class="error-msg"
+              *ngIf="
+                form.controls.severidad.invalid && (form.controls.severidad.touched || form.controls.severidad.dirty)
+              "
+            >
+              <ion-text color="danger">La severidad es obligatoria cuando la inspección es No conforme.</ion-text>
+            </div>
+          </ng-container>
+
+          <div class="divider"></div>
+          <ion-item lines="none" class="field-item">
+            <ion-textarea
+              label="Observaciones"
+              labelPlacement="stacked"
+              rows="3"
+              autoGrow="true"
+              formControlName="observaciones"
+              [placeholder]="
+                form.controls.estado.value === 'No conforme'
+                  ? 'Describe el hallazgo con detalle (mínimo 20 caracteres)...'
+                  : 'Describe estado físico o notas opcionales...'
+              "
+            ></ion-textarea>
+          </ion-item>
+          <div class="field-meta" *ngIf="form.controls.estado.value === 'No conforme'">
+            <span
+              class="error-inline"
+              *ngIf="
+                form.controls.observaciones.invalid &&
+                (form.controls.observaciones.touched || form.controls.observaciones.dirty)
+              "
+            >
+              <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['required']">
+                Las observaciones son obligatorias.
+              </ion-text>
+              <ion-text color="danger" *ngIf="form.controls.observaciones.errors?.['minlength']">
+                Escribe al menos 20 caracteres.
+              </ion-text>
+            </span>
+            <span class="char-count">{{ form.controls.observaciones.value.trim().length }}/20 mín.</span>
+          </div>
+        </section>
+
+        <!-- Sección 3: Seguimiento -->
+        <section class="form-card">
+          <div class="section-header">
+            <span class="section-eyebrow">3. SEGUIMIENTO</span>
+          </div>
+
+          <ion-item [lines]="form.controls.requiereSeguimiento.value ? 'full' : 'none'" class="field-item">
+            <ion-toggle formControlName="requiereSeguimiento" justify="space-between">
+              <span class="toggle-title">Requiere seguimiento</span>
+            </ion-toggle>
+          </ion-item>
+
+          <ng-container *ngIf="form.controls.requiereSeguimiento.value">
+            <ion-item lines="none" class="field-item">
+              <ion-input
+                label="Fecha de seguimiento"
+                labelPlacement="stacked"
+                type="date"
+                formControlName="fechaSeguimiento"
+              ></ion-input>
+            </ion-item>
+            <div class="error-msg" *ngIf="form.touched || form.controls.fechaSeguimiento.dirty">
+              <ion-text color="danger" *ngIf="form.errors?.['fechaSeguimientoRequerida']">
+                Indica una fecha de seguimiento.
+              </ion-text>
+              <ion-text color="danger" *ngIf="form.errors?.['seguimientoNoPosterior']">
+                La fecha de seguimiento debe ser posterior a la fecha de inspección.
+              </ion-text>
+            </div>
+          </ng-container>
+        </section>
+
+        <!-- Sección 4: Evidencia fotográfica -->
+        <section class="form-card">
           <div class="encabezado-fotos">
-            <strong>Evidencia fotográfica ({{ fotosArray.length }} / {{ maxFotos }})</strong>
+            <div>
+              <span class="section-eyebrow">4. EVIDENCIA FOTOGRÁFICA</span>
+              <p class="fotos-sub">
+                {{ fotosArray.length }} de {{ maxFotos }} foto(s) ·
+                {{ form.controls.severidad.value === 'Crítica' ? 'Mínimo 2 fotos (Crítica)' : 'Mínimo 1 foto' }}
+              </p>
+            </div>
             <ion-button
               size="small"
               color="primary"
@@ -302,49 +392,60 @@ interface InspeccionFormGroup {
               (click)="tomarFoto()"
               [disabled]="fotosArray.length >= maxFotos"
             >
+              <ion-icon slot="start" name="camera-outline"></ion-icon>
               Tomar foto
             </ion-button>
           </div>
 
-          <p class="ayuda-fotos" *ngIf="form.controls.severidad.value === 'Crítica'">
-            Severidad Crítica: se requieren al menos 2 fotografías.
-          </p>
+          <div class="foto-dropzone" *ngIf="fotosArray.length === 0" (click)="tomarFoto()">
+            <ion-icon name="camera-outline"></ion-icon>
+            <span>Toca aquí o en "Tomar foto" para capturar evidencia</span>
+          </div>
 
-          <div class="error-msg" *ngIf="errorFotos">
+          <div class="error-msg" *ngIf="mostrarErrorFotos && errorFotos">
             <ion-text color="danger">{{ errorFotos }}</ion-text>
           </div>
 
-          <ion-grid *ngIf="fotosArray.length > 0">
+          <ion-grid *ngIf="fotosArray.length > 0" class="ion-no-padding fotos-grid">
             <ion-row>
-              <ion-col size="6" *ngFor="let fotoCtrl of fotosArray.controls; let i = index">
+              <ion-col size="6" *ngFor="let fotoCtrl of fotosArray.controls; let i = index" class="foto-col">
                 <div class="foto-card">
                   <img [src]="fotoCtrl.value.url" alt="Evidencia" />
                   <div class="foto-acciones">
-                    <ion-button size="small" fill="outline" type="button" (click)="retomarFoto(i)">
+                    <ion-button size="small" fill="clear" color="primary" type="button" (click)="retomarFoto(i)">
+                      <ion-icon slot="start" name="refresh-outline"></ion-icon>
                       Repetir
                     </ion-button>
                     <ion-button size="small" color="danger" fill="clear" type="button" (click)="quitarFoto(i)">
-                      Quitar
+                      <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
                     </ion-button>
                   </div>
                 </div>
               </ion-col>
             </ion-row>
           </ion-grid>
-        </div>
+        </section>
 
-        <ion-button
-          expand="block"
-          type="submit"
-          color="primary"
-          class="ion-margin-top"
-          [disabled]="form.invalid || guardando"
-        >
-          Guardar inspección
-        </ion-button>
+        <div class="submit-block">
+          <p class="pending-hint" *ngIf="form.invalid && resumenPendientes">Falta completar: {{ resumenPendientes }}</p>
+          <ion-button
+            expand="block"
+            type="submit"
+            color="primary"
+            class="submit-btn"
+            [disabled]="form.invalid || guardando"
+          >
+            <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+            Guardar inspección
+          </ion-button>
+        </div>
       </form>
 
-      <ion-loading [isOpen]="guardando" message="Guardando inspección..."></ion-loading>
+      <ion-loading
+        [isOpen]="guardando"
+        message="Guardando inspección..."
+        (didDismiss)="guardando = false"
+      ></ion-loading>
 
       <ion-toast
         [isOpen]="toastAbierto"
@@ -357,41 +458,158 @@ interface InspeccionFormGroup {
   `,
   styles: [
     `
-      .error-msg {
-        padding: 4px 16px 0;
-        font-size: 0.8rem;
+      .form-layout {
+        display: grid;
+        gap: 14px;
+        padding-bottom: 24px;
       }
-      .seccion-fotos {
-        padding-top: 8px;
+      .form-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 12px 14px;
+        box-shadow: 0 4px 16px rgb(15 23 42 / 4%);
+      }
+      .section-header {
+        margin-bottom: 6px;
+      }
+      .section-eyebrow {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: var(--ion-color-primary);
+      }
+      .field-item {
+        --padding-start: 0;
+        --inner-padding-end: 0;
+        --background: transparent;
+      }
+      .field-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 2px 6px;
+        font-size: 0.78rem;
+      }
+      .error-inline {
+        flex: 1;
+      }
+      .char-count {
+        margin-left: auto;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.74rem;
+      }
+      .error-msg {
+        padding: 4px 2px 4px;
+        font-size: 0.78rem;
+      }
+      .date-item {
+        margin-top: 6px;
+      }
+      .date-icon {
+        color: var(--ion-color-primary);
+        font-size: 1.25rem;
+        margin-inline-end: 10px;
+      }
+      .date-label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #162635;
+      }
+      .date-sub {
+        margin: 2px 0 0;
+        font-size: 0.76rem;
+        color: #64748b;
+      }
+      .date-modal {
+        --width: fit-content;
+        --min-width: 310px;
+        --height: fit-content;
+        --border-radius: 18px;
+        --box-shadow: 0 16px 40px rgb(15 23 42 / 24%);
+      }
+      .radio-title,
+      .toggle-title {
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: #162635;
+      }
+      .divider {
+        height: 1px;
+        background: #f1f5f9;
+        margin: 8px 0;
       }
       .encabezado-fotos {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0 4px;
+        gap: 10px;
+        margin-bottom: 10px;
       }
-      .ayuda-fotos {
+      .fotos-sub {
+        margin: 3px 0 0;
         font-size: 0.8rem;
-        color: var(--ion-color-danger);
-        padding: 4px 4px 0;
-        margin: 0;
+        color: #64748b;
+      }
+      .foto-dropzone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 22px 16px;
+        border: 1.5px dashed #cbd5e1;
+        border-radius: 12px;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.84rem;
+        text-align: center;
+        cursor: pointer;
+      }
+      .foto-dropzone ion-icon {
+        font-size: 1.8rem;
+        color: var(--ion-color-primary);
+      }
+      .fotos-grid {
+        margin-top: 6px;
+      }
+      .foto-col {
+        padding: 4px;
       }
       .foto-card {
-        border: 1px solid var(--ion-color-light-shade);
-        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
         overflow: hidden;
-        background: #fff;
+        background: #ffffff;
       }
       .foto-card img {
         width: 100%;
-        height: 120px;
+        height: 124px;
         object-fit: cover;
         display: block;
       }
       .foto-acciones {
         display: flex;
         justify-content: space-between;
-        padding: 4px;
+        align-items: center;
+        padding: 2px 4px;
+      }
+      .submit-block {
+        padding-top: 4px;
+      }
+      .pending-hint {
+        margin: 0 0 8px;
+        text-align: center;
+        font-size: 0.78rem;
+        color: #64748b;
+      }
+      .submit-btn {
+        --min-height: 48px;
+        margin: 0;
       }
     `,
   ],
@@ -401,6 +619,7 @@ export class NuevaInspeccionPage implements OnInit {
   readonly fechaMaxima = fechaLocalHoy();
   tiposInspeccion: TipoInspeccion[] = [];
   errorFotos = '';
+  mostrarErrorFotos = false;
   guardando = false;
   toastAbierto = false;
   toastMensaje = '';
@@ -413,8 +632,10 @@ export class NuevaInspeccionPage implements OnInit {
     private readonly fb: NonNullableFormBuilder,
     private readonly inspeccionesService: InspeccionesService,
     private readonly cameraService: CameraService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
   ) {
+    addIcons({ cameraOutline, calendarOutline, refreshOutline, trashOutline, checkmarkCircleOutline });
     const hoyIso = this.fechaMaxima;
 
     this.form = this.fb.group<InspeccionFormGroup>(
@@ -439,7 +660,7 @@ export class NuevaInspeccionPage implements OnInit {
       },
       {
         validators: [seguimientoPosteriorValidator(), evidenciaMinimaValidator],
-      }
+      },
     );
 
     this.configurarReglasCondicionales();
@@ -450,13 +671,34 @@ export class NuevaInspeccionPage implements OnInit {
     return this.form.controls.fotografias;
   }
 
+  get resumenPendientes(): string {
+    const pendientes: string[] = [];
+    if (this.form.controls.sitioEquipo.invalid) pendientes.push('sitio/equipo (mín. 5 caracteres)');
+    if (this.form.controls.tipoInspeccionId.invalid) pendientes.push('tipo de inspección');
+    if (this.form.controls.fechaInspeccion.invalid) pendientes.push('fecha válida');
+    if (this.form.controls.severidad.invalid) pendientes.push('severidad');
+    if (this.form.controls.observaciones.invalid) pendientes.push('observaciones (mín. 20 caracteres)');
+    if (this.form.errors?.['fechaSeguimientoRequerida'] || this.form.errors?.['seguimientoNoPosterior']) {
+      pendientes.push('fecha de seguimiento posterior');
+    }
+    if (this.form.errors?.['evidenciaInsuficiente']) {
+      const min = this.form.controls.severidad.value === 'Crítica' ? 2 : 1;
+      pendientes.push(`al menos ${min} foto(s)`);
+    }
+    return pendientes.join(', ');
+  }
+
   ngOnInit(): void {
     this.inspeccionesService.obtenerTiposInspeccion().subscribe({
-      next: (tipos) => (this.tiposInspeccion = tipos ?? []),
+      next: (tipos) => {
+        this.tiposInspeccion = tipos ?? [];
+        this.cdr.markForCheck();
+      },
       error: () => {
         this.toastMensaje = 'No se pudieron cargar los tipos de inspección.';
         this.toastColor = 'danger';
         this.toastAbierto = true;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -478,10 +720,13 @@ export class NuevaInspeccionPage implements OnInit {
       sevCtrl.updateValueAndValidity();
       obsCtrl.updateValueAndValidity();
       this.validarFotos();
+      this.cdr.markForCheck();
     });
 
     this.form.controls.severidad.valueChanges.subscribe(() => {
       this.validarFotos();
+      this.form.updateValueAndValidity();
+      this.cdr.markForCheck();
     });
 
     this.form.controls.requiereSeguimiento.valueChanges.subscribe((requiere) => {
@@ -489,12 +734,15 @@ export class NuevaInspeccionPage implements OnInit {
         this.form.controls.fechaSeguimiento.setValue('');
       }
       this.form.updateValueAndValidity();
+      this.cdr.markForCheck();
     });
   }
 
   async tomarFoto(): Promise<void> {
     if (this.fotosArray.length >= MAX_FOTOS) {
+      this.mostrarErrorFotos = true;
       this.errorFotos = `Solo puedes adjuntar hasta ${MAX_FOTOS} fotografías.`;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -502,10 +750,13 @@ export class NuevaInspeccionPage implements OnInit {
       const foto = await this.cameraService.capturarFoto();
       this.fotosArray.push(this.fb.control(foto));
       this.validarFotos();
+      this.form.updateValueAndValidity();
     } catch (err: unknown) {
       this.toastMensaje = err instanceof Error ? err.message : 'Error al abrir la cámara.';
       this.toastColor = 'danger';
       this.toastAbierto = true;
+    } finally {
+      this.cdr.markForCheck();
     }
   }
 
@@ -514,16 +765,22 @@ export class NuevaInspeccionPage implements OnInit {
       const foto = await this.cameraService.capturarFoto();
       this.fotosArray.at(index).setValue(foto);
       this.validarFotos();
+      this.form.updateValueAndValidity();
     } catch (err: unknown) {
       this.toastMensaje = err instanceof Error ? err.message : 'Error al repetir la foto.';
       this.toastColor = 'danger';
       this.toastAbierto = true;
+    } finally {
+      this.cdr.markForCheck();
     }
   }
 
   quitarFoto(index: number): void {
     this.fotosArray.removeAt(index);
+    this.mostrarErrorFotos = true;
     this.validarFotos();
+    this.form.updateValueAndValidity();
+    this.cdr.markForCheck();
   }
 
   private validarFotos(): boolean {
@@ -535,12 +792,14 @@ export class NuevaInspeccionPage implements OnInit {
 
   guardar(): void {
     this.form.markAllAsTouched();
+    this.mostrarErrorFotos = true;
     const fotosValidas = this.validarFotos();
 
     if (this.form.invalid || !fotosValidas) {
       this.toastMensaje = 'Revisa los campos obligatorios y la evidencia fotográfica.';
       this.toastColor = 'danger';
       this.toastAbierto = true;
+      this.cdr.markForCheck();
       return;
     }
 
@@ -568,26 +827,37 @@ export class NuevaInspeccionPage implements OnInit {
     });
 
     this.guardando = true;
+    this.cdr.markForCheck();
     this.inspeccionesService
       .crearInspeccion(formData)
-      .pipe(finalize(() => (this.guardando = false)))
+      .pipe(
+        finalize(() => {
+          this.guardando = false;
+          this.cdr.markForCheck();
+        }),
+      )
       .subscribe({
         next: (inspeccion) => {
+          this.guardando = false;
           this.toastMensaje = `Inspección ${inspeccion.codigo} registrada correctamente.`;
           this.toastColor = 'success';
           this.navegarAlListadoDespuesDelToast = true;
           this.toastAbierto = true;
+          this.cdr.markForCheck();
         },
         error: (err) => {
+          this.guardando = false;
           this.toastMensaje = err?.error?.message || 'No se pudo guardar la inspección.';
           this.toastColor = 'danger';
           this.toastAbierto = true;
+          this.cdr.markForCheck();
         },
       });
   }
 
   cerrarToast(): void {
     this.toastAbierto = false;
+    this.cdr.markForCheck();
     if (this.navegarAlListadoDespuesDelToast) {
       this.router.navigateByUrl('/inspecciones', { replaceUrl: true });
     }
